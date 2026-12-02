@@ -1,0 +1,66 @@
+rules_version = '2';
+// Regras do Quiz ETEADC
+// TROQUE o e-mail abaixo pelo mesmo e-mail de PROFESSOR_EMAILS em public/config.js
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isProf() {
+      return request.auth != null
+        && request.auth.token.email in ['seu.email@gmail.com']
+        && request.auth.token.email_verified == true;
+    }
+
+    // Banco de perguntas: só o professor lê e grava (o gabarito fica protegido)
+    match /questions/{id} {
+      allow read, write: if isProf();
+    }
+
+    // Acerto de relógio de cada aparelho
+    match /clock/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /games/{pin} {
+      function game() { return get(/databases/$(database)/documents/games/$(pin)).data; }
+      function isHost() { return request.auth != null && game().hostUid == request.auth.uid; }
+
+      allow read: if request.auth != null;
+      allow create: if isProf() && request.resource.data.hostUid == request.auth.uid;
+      allow update, delete: if isProf() && resource.data.hostUid == request.auth.uid;
+
+      // Estudantes: cada um cria só o próprio cadastro; pontos só o professor altera
+      match /players/{uid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'score', 'joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 20
+          && request.resource.data.score == 0
+          && request.resource.data.joinedAt == request.time
+          && game().state != 'podium';
+        allow update, delete: if isHost();
+      }
+
+      // Respostas: uma por pergunta, só enquanto a pergunta está aberta
+      match /answers/{aid} {
+        function answerOk() {
+          let g = game();
+          let d = request.resource.data;
+          return request.auth != null
+            && d.keys().hasOnly(['uid', 'q', 'choice', 'at'])
+            && d.uid == request.auth.uid
+            && aid == string(d.q) + '_' + request.auth.uid
+            && g.state == 'question'
+            && d.q == g.qIndex
+            && d.choice is int && d.choice >= 0 && d.choice <= 4
+            && d.at == request.time
+            && request.time < g.qStart + duration.value(g.q.tempo + 3, 's')
+            && exists(/databases/$(database)/documents/games/$(pin)/players/$(request.auth.uid));
+        }
+        allow read: if isHost() || (request.auth != null && resource.data.uid == request.auth.uid);
+        allow create: if answerOk();
+      }
+    }
+  }
+}
