@@ -8,7 +8,7 @@ import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where,
   onSnapshot, serverTimestamp, writeBatch, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./config.js?v=20261202b";
+import { firebaseConfig } from "./config.js?v=20261203a";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -80,12 +80,23 @@ export async function loadQuestions() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.ordem - b.ordem);
 }
 export async function importQuestions(list) {
-  const batch = writeBatch(db);
-  for (const q of list) {
-    const { id, ...rest } = q;
-    batch.set(doc(db, "questions", id), rest);
+  // grava (ou substitui) salas e perguntas, em lotes de até 400
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const q of list.slice(i, i + 400)) {
+      const { id, ...rest } = q;
+      batch.set(doc(db, "questions", id), rest);
+    }
+    await batch.commit();
   }
-  await batch.commit();
+}
+export async function updateQuestionDoc(id, patch) { await updateDoc(doc(db, "questions", id), patch); }
+export async function deleteQuestionDocs(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(i, i + 400)) batch.delete(doc(db, "questions", id));
+    await batch.commit();
+  }
 }
 
 // ---------- partidas ----------
