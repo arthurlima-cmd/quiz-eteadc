@@ -2,7 +2,7 @@
 // O resto do site só conversa com as funções exportadas aqui.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, GoogleAuthProvider, signOut
+  getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, signInWithRedirect, GoogleAuthProvider, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where,
@@ -49,8 +49,18 @@ export async function ensureAnon() {
   return (await signInAnonymously(auth)).user;
 }
 export async function signInProfessor() {
-  const r = await signInWithPopup(auth, new GoogleAuthProvider());
-  return r.user;
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    const r = await signInWithPopup(auth, provider);
+    return r.user;
+  } catch (e) {
+    // Navegador que bloqueia janelas: faz o login na mesma aba
+    if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) {
+      await signInWithRedirect(auth, provider);
+    }
+    throw e;
+  }
 }
 export async function logout() { await signOut(auth); }
 
