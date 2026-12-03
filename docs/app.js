@@ -1,5 +1,5 @@
 // Quiz ETEADC — telas do professor (#professor) e do estudante (padrão)
-import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js";
+import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js?v=20261202b";
 let fb;
 
 const $app = document.getElementById("app");
@@ -467,7 +467,7 @@ async function pPodium() {
     $app.innerHTML = `<div class="center"><div class="badge"><img src="logo-eteadc.png" alt="ETE Antônio Dourado Cavalcanti"></div><div class="panel stack"><h2>Quiz ainda não configurado</h2><p>Falta colar os dados do projeto Firebase no arquivo <b>config.js</b>.</p></div></div>${foot}`;
     return;
   }
-  fb = await import("./fb.js");
+  fb = await import("./fb.js?v=20261202b");
   window.addEventListener("hashchange", () => location.reload());
   return (location.hash === "#professor" ? host : player)();
 })().catch((e) => {
