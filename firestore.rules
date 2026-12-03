@@ -1,12 +1,12 @@
 rules_version = '2';
 // Regras do Quiz ETEADC
-// TROQUE o e-mail abaixo pelo mesmo e-mail de PROFESSOR_EMAILS em public/config.js
+// E-mail do professor: o mesmo de PROFESSOR_EMAILS em docs/config.js
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isProf() {
       return request.auth != null
-        && request.auth.token.email in ['seu.email@gmail.com']
+        && request.auth.token.email in ['arthur.lima@ufape.edu.br']
         && request.auth.token.email_verified == true;
     }
 
