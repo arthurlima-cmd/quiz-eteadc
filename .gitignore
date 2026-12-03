@@ -1,1 +1,2 @@
 perguntas*.json
+!perguntas.schema.json

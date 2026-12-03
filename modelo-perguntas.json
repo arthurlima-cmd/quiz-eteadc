@@ -1,0 +1,53 @@
+{
+  "titulo": "Nome do conjunto de perguntas (ex.: POO em Java – Revisão do 1º bimestre)",
+  "perguntas": [
+    {
+      "id": "q01",
+      "ordem": 1,
+      "nivel": "Fácil",
+      "enunciado": "Escreva aqui o enunciado da pergunta fácil.",
+      "alternativas": [
+        "Texto da alternativa A",
+        "Texto da alternativa B",
+        "Texto da alternativa C",
+        "Texto da alternativa D",
+        "Texto da alternativa E"
+      ],
+      "correta": 2,
+      "justificativa": "Explique em 1 ou 2 frases por que a alternativa C está correta. Este texto aparece no telão depois da resposta.",
+      "fonte": "Aula 01, slide 5"
+    },
+    {
+      "id": "q02",
+      "ordem": 2,
+      "nivel": "Intermediário",
+      "enunciado": "Escreva aqui o enunciado da pergunta intermediária, que pede aplicação ou interpretação.",
+      "alternativas": [
+        "Texto da alternativa A",
+        "Texto da alternativa B",
+        "Texto da alternativa C",
+        "Texto da alternativa D",
+        "Texto da alternativa E"
+      ],
+      "correta": 0,
+      "justificativa": "Explique por que a alternativa A está correta.",
+      "fonte": "Aula 02, slides 10–12"
+    },
+    {
+      "id": "q03",
+      "ordem": 3,
+      "nivel": "Difícil",
+      "enunciado": "Texto-base contextualizado da pergunta difícil (situação, caso ou trecho de código), com 64 palavras ou mais contando o comando. Apresente três afirmações:\nI. Primeira afirmação.\nII. Segunda afirmação.\nIII. Terceira afirmação.\nEstá correto o que se afirma em",
+      "alternativas": [
+        "I, apenas.",
+        "II, apenas.",
+        "I e III, apenas.",
+        "II e III, apenas.",
+        "I, II e III."
+      ],
+      "correta": 2,
+      "justificativa": "Explique por que I e III estão corretas e por que II está errada.",
+      "fonte": "Apostila, p. 15"
+    }
+  ]
+}

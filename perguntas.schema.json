@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arthurlima-cmd.github.io/quiz/perguntas.schema.json",
+  "title": "Arquivo de perguntas do Quiz (ETEADC / IFAL)",
+  "description": "Formato aceito pelo botão 'Importar .json' dentro de uma sala do quiz.",
+  "type": "object",
+  "required": ["perguntas"],
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "Opcional. Nome do conjunto; o quiz não usa este campo."
+    },
+    "perguntas": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pergunta" }
+    }
+  },
+  "$defs": {
+    "pergunta": {
+      "type": "object",
+      "required": ["id", "nivel", "enunciado", "alternativas", "correta"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,40}$",
+          "description": "Identificador único no arquivo (ex.: q01). Reimportar o mesmo id na mesma sala substitui a pergunta."
+        },
+        "ordem": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Opcional. Posição na lista da sala; se faltar, vale a posição no arquivo."
+        },
+        "nivel": {
+          "type": "string",
+          "enum": ["Fácil", "Intermediário", "Difícil"],
+          "description": "Exatamente uma destas grafias, com acento. Define o tempo de resposta configurado na sala."
+        },
+        "enunciado": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Texto da pergunta. Use \\n para quebrar linha (ex.: afirmações I, II e III)."
+        },
+        "alternativas": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "description": "Exatamente 5 textos, na ordem A, B, C, D, E, sem a letra no início."
+        },
+        "correta": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "Índice da alternativa correta: 0 = A, 1 = B, 2 = C, 3 = D, 4 = E."
+        },
+        "justificativa": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Opcional. Aparece no telão depois da resposta."
+        },
+        "fonte": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Opcional. De onde veio o conteúdo (aula, slide, página)."
+        }
+      }
+    }
+  }
+}
