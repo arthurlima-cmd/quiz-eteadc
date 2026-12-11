@@ -1,5 +1,5 @@
 // Quiz ETEADC — telas do professor (#professor) e do estudante (padrão)
-import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js?v=20261203a";
+import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js?v=20261211a";
 let fb;
 
 const $app = document.getElementById("app");
@@ -355,12 +355,23 @@ function renderHost(playersOnly) {
   if (!playersOnly && H.view === key && g.state !== "reveal") return hostLive();
   H.view = key;
   ({ lobby: hostLobby, question: hostQuestion, reveal: hostReveal, ranking: hostRanking, podium: hostPodium }[g.state] || hostLobby)();
+  const end = document.getElementById("end"); if (end) end.onclick = endGame;
+}
+// Encerra a partida a qualquer momento: os celulares saem da sala sozinhos
+async function endGame() {
+  const g = H.game; if (!g || g.state === "podium") return;
+  const msg = g.state === "lobby" ? "Encerrar esta partida antes de começar? Os estudantes que já entraram sairão da sala."
+    : "Encerrar o quiz agora? Todos os estudantes sairão da sala automaticamente e o pódio mostrará a classificação até aqui.";
+  if (!confirm(msg)) return;
+  const feitas = g.state === "lobby" ? 0 : (g.state === "question" ? g.qIndex : g.qIndex + 1);
+  try { await fb.updateGame(H.pin, { state: "podium", encerrado: true, feitas }); }
+  catch (e) { alert("Não foi possível encerrar: " + msgErro(e)); }
 }
 function joinUrl() { return location.origin + location.pathname + "?pin=" + H.pin; }
 const gameSub = () => H.game && H.game.salaNome ? H.game.salaNome : "Quiz de Design Gráfico";
 function hostLobby() {
   const g = H.game, url = joinUrl(), tp = { ...DEF_T, ...(g.tempos || {}) };
-  $app.innerHTML = `${header(`<button class="btn ghost small" id="back">Voltar à sala</button>`, gameSub())}
+  $app.innerHTML = `${header(`<button class="btn ghost small" id="end">Encerrar quiz</button><button class="btn ghost small" id="back">Voltar à sala</button>`, gameSub())}
   <div class="lobby"><div class="panel pinbox"><div class="lbl">Entre pelo celular em</div>
     <div class="url">${esc(location.host + location.pathname)}</div>
     <div class="lbl" style="margin-top:10px">e digite o PIN</div><div class="pin">${esc(H.pin)}</div><div id="qr"></div>
@@ -405,7 +416,7 @@ const stage = (q, opts) => {
 function hostQuestion() {
   const g = H.game, q = curQ();
   if (!q) return hostHome("Uma pergunta desta partida foi excluída do banco.");
-  $app.innerHTML = `${header(`<span class="pill" id="ans">0 respostas</span><button class="btn small" id="skip">Encerrar tempo</button>`, gameSub())}
+  $app.innerHTML = `${header(`<span class="pill" id="ans">0 respostas</span><button class="btn ghost small" id="end">Encerrar quiz</button><button class="btn small" id="skip">Encerrar tempo</button>`, gameSub())}
   ${qHeader(g, `<div class="timer" id="tm"><span id="tms">${g.q.tempo}</span></div>`)}
   ${stage(q, optsHtml(q.alternativas))}${foot}`;
   document.getElementById("skip").onclick = () => doReveal();
@@ -448,7 +459,7 @@ async function doReveal() {
 function hostReveal() {
   const g = H.game, r = g.reveal, q = curQ(); if (!r || !q) return;
   const tot = Math.max(1, r.counts.reduce((a, b) => a + b, 0));
-  $app.innerHTML = `${header(`<button class="btn small" id="nx">Ver ranking</button>`, gameSub())}
+  $app.innerHTML = `${header(`<button class="btn ghost small" id="end">Encerrar quiz</button><button class="btn small" id="nx">Ver ranking</button>`, gameSub())}
   ${qHeader(g, `<span class="pill" style="margin-left:auto">${r.counts[r.correta]} de ${H.players.length} acertaram</span>`)}
   ${stage(q, optsHtml(q.alternativas, (i) => `<span class="n">${i === r.correta ? CHECK : ""} ${r.counts[i]}</span>`))}
   <div class="just"><b>Resposta: ${L[r.correta]}.</b> ${esc(r.justificativa)}${r.fonte ? `<small>Fonte: ${esc(r.fonte)}</small>` : ""}</div>${foot}`;
@@ -462,7 +473,7 @@ function hostReveal() {
 function hostRanking() {
   const g = H.game, last = g.qIndex + 1 >= g.total;
   const top = ranked(H.players).slice(0, 5);
-  $app.innerHTML = `${header(`<button class="btn small" id="nx">${last ? "Ver pódio" : "Próxima pergunta"}</button>`, gameSub())}
+  $app.innerHTML = `${header(`${last ? "" : `<button class="btn ghost small" id="end">Encerrar quiz</button>`}<button class="btn small" id="nx">${last ? "Ver pódio" : "Próxima pergunta"}</button>`, gameSub())}
   <h1 style="text-align:center">Ranking</h1><p class="muted" style="text-align:center;margin-top:0">Depois da pergunta ${g.qIndex + 1} de ${g.total}</p>
   <div class="rank">${top.map((p, i) => `<div class="row" style="animation-delay:${i * 0.08}s"><span class="p">${p.pos}º</span><span class="nm">${esc(p.name)}</span><span class="sc">${fmt(p.score)}</span></div>`).join("") || `<p class="muted">Sem estudantes.</p>`}</div>${foot}`;
   document.getElementById("nx").onclick = () => last ? fb.updateGame(H.pin, { state: "podium" }) : startQuestion(g.qIndex + 1);
@@ -475,16 +486,18 @@ function podiumHtml(list) {
 function hostPodium() {
   const r = ranked(H.players), g = H.game;
   store.del("quiz_host_pin");
+  const enc = !!g.encerrado, nPerg = enc ? (g.feitas || 0) : g.total;
+  if (enc && nPerg === 0) { const s = H.salas.find((x) => x.id === g.sala); return s ? hostSala(s.id) : hostHome(); }
   $app.innerHTML = `${header(`<button class="btn ghost small" id="csv">Baixar resultado (CSV)</button><button class="btn small" id="nw">Voltar à sala</button>`, gameSub())}
-  <h1 style="text-align:center">Pódio</h1><p class="muted" style="text-align:center;margin-top:0">Os 3 melhores colocados</p>
+  <h1 style="text-align:center">${enc ? "Quiz encerrado" : "Pódio"}</h1><p class="muted" style="text-align:center;margin-top:0">${enc ? `Encerrado pelo professor depois de ${nPerg} de ${g.total} perguntas • os 3 melhores até aqui` : "Os 3 melhores colocados"}</p>
   ${podiumHtml(H.players)}
   <details style="max-width:780px;margin:22px auto 0;width:100%"><summary class="btn ghost small" style="display:inline-flex;align-items:center">Ver classificação completa (${r.length})</summary>
-  <div class="rank" style="margin-top:12px">${r.map((p) => `<div class="row" style="font-size:17px"><span class="p">${p.pos}º</span><span class="nm">${esc(p.name)}</span><span class="sc">${fmt(p.score)} • ${p.hits || 0}/${g.total}</span></div>`).join("")}</div></details>${foot}`;
+  <div class="rank" style="margin-top:12px">${r.map((p) => `<div class="row" style="font-size:17px"><span class="p">${p.pos}º</span><span class="nm">${esc(p.name)}</span><span class="sc">${fmt(p.score)} • ${p.hits || 0}/${nPerg}</span></div>`).join("")}</div></details>${foot}`;
   confetti();
   document.getElementById("nw").onclick = () => { const s = H.salas.find((x) => x.id === g.sala); s ? hostSala(s.id) : hostHome(); };
   document.getElementById("csv").onclick = () => {
     const lines = [["Posição", "Apelido", "Pontos", "Acertos", "Perguntas", "Sala"].join(";")]
-      .concat(r.map((p) => [p.pos, '"' + String(p.name).replace(/"/g, '""') + '"', p.score || 0, p.hits || 0, g.total, '"' + String(g.salaNome || "").replace(/"/g, '""') + '"'].join(";")));
+      .concat(r.map((p) => [p.pos, '"' + String(p.name).replace(/"/g, '""') + '"', p.score || 0, p.hits || 0, nPerg, '"' + String(g.salaNome || "").replace(/"/g, '""') + '"'].join(";")));
     const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `quiz-${H.pin}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -632,10 +645,27 @@ function renderPlayer(meOnly) {
   let sub = g.state;
   if (g.state === "question") sub += P.ans[g.qIndex] !== undefined ? ":done" : (P.lock[g.qIndex] ? ":lock" : (remaining() <= 0 ? ":late" : ":open"));
   if (g.state === "reveal") sub += P.me && P.me.last && P.me.last.q === g.qIndex ? ":ok" : ":wait";
+  if (g.state === "podium" && g.encerrado) sub += ":end";
   const key = sub + ":" + g.qIndex + (meOnly && (g.state === "lobby" || g.state === "ranking") ? ":" + (P.me && P.me.score) + ":" + (P.me && P.me.rank) : "");
   if (P.view === key) return;
   P.view = key; P.texts = [];
+  if (g.state === "podium" && g.encerrado) return pEncerrado();
   ({ lobby: pLobby, question: pQuestion, reveal: pReveal, ranking: pRanking, podium: pPodium }[g.state] || pLobby)();
+}
+function pEncerrado() {
+  const me = P.me, g = P.game, pin = P.pin;
+  store.del("quiz_player"); store.del("quiz_ans_" + pin); store.del("quiz_lock_" + pin);
+  const top = pTop();
+  pCleanup();
+  const pos = me && me.rank && (g.feitas || 0) > 0 ? `Você terminou em <b>${me.rank}º lugar</b>, com <b>${fmt(me.score)}</b> pontos.` : "";
+  let n = 8;
+  $app.innerHTML = `${top}<div class="center"><div class="result none"><div class="big">Quiz encerrado</div>
+    <div class="pts" style="font-size:19px">O professor encerrou a partida.</div></div>
+    ${pos ? `<div class="me">${pos}</div>` : ""}<p class="muted" id="cd">Voltando para a tela inicial em ${n} s…</p>
+    <button class="btn ghost small" id="now">Sair agora</button></div>${foot}`;
+  const go = () => { clearInterval(t); location.href = location.pathname; };
+  const t = setInterval(() => { n--; const el = document.getElementById("cd"); if (el) el.textContent = `Voltando para a tela inicial em ${n} s…`; if (n <= 0) go(); }, 1000);
+  document.getElementById("now").onclick = go;
 }
 function remaining() { const g = P.game; if (!g || !g.q) return 0; return Math.max(0, (g.qStart || now()) + g.q.tempo * 1000 - now()); }
 function playerTick() {
@@ -727,7 +757,7 @@ async function pPodium() {
     $app.innerHTML = `<div class="center"><div class="badge"><img src="logo-eteadc.png" alt="ETE Antônio Dourado Cavalcanti"></div><div class="panel stack"><h2>Quiz ainda não configurado</h2><p>Falta colar os dados do projeto Firebase no arquivo <b>config.js</b>.</p></div></div>${foot}`;
     return;
   }
-  fb = await import("./fb.js?v=20261203a");
+  fb = await import("./fb.js?v=20261211a");
   window.addEventListener("hashchange", () => location.reload());
   return (location.hash === "#professor" ? host : player)();
 })().catch((e) => {
