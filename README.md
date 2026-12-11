@@ -1,6 +1,6 @@
 # Quiz ETEADC — Design Gráfico
 
-Quiz ao vivo, estilo Kahoot, para o 2º TDG da ETE Antônio Dourado Cavalcanti (até 40 estudantes).
+Quiz ao vivo, estilo Kahoot, para o 2º TDG da ETE Antônio Dourado Cavalcanti (até 100 estudantes).
 
 - Site publicado pelo GitHub Pages a partir da pasta `docs/`.
 - Banco de dados e login: Firebase (Firestore + Authentication). Os dados do projeto ficam em `docs/config.js` e as regras de segurança em `firestore.rules`.

@@ -1,5 +1,5 @@
 // Quiz ETEADC — telas do professor (#professor) e do estudante (padrão)
-import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js?v=20261211a";
+import { PROFESSOR_EMAILS, MAX_JOGADORES, firebaseConfig } from "./config.js?v=20261211b";
 let fb;
 
 const $app = document.getElementById("app");
@@ -389,6 +389,7 @@ function lobbyPlayers() {
   document.getElementById("cnt").textContent = `${n} de ${MAX_JOGADORES} estudantes`;
   document.getElementById("go").disabled = n === 0;
   const ps = [...H.players].sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  c.classList.toggle("compact", ps.length > 40);
   c.innerHTML = ps.length ? ps.map((p) => `<button class="chip" data-u="${esc(p.uid)}" title="Remover">${esc(p.name)}</button>`).join("")
     : `<p class="muted">Aguardando estudantes…</p>`;
   c.querySelectorAll(".chip").forEach((b) => b.onclick = async () => {
@@ -610,8 +611,8 @@ function joinScreen(err = "") {
       if (g.state === "podium") return joinScreen("Esta partida já terminou.");
       const already = await fb.getPlayer(pinV, P.uid);
       if (!already) {
-        const ps = await fb.listPlayers(pinV);
-        if (ps.length >= MAX_JOGADORES) return joinScreen(`A partida está cheia (${MAX_JOGADORES} estudantes).`);
+        const n = await fb.countPlayers(pinV);
+        if (n >= MAX_JOGADORES) return joinScreen(`A partida está cheia (${MAX_JOGADORES} estudantes).`);
         await fb.joinGame(pinV, P.uid, name.slice(0, 20));
       }
       store.set("quiz_player", { pin: pinV });
@@ -757,7 +758,7 @@ async function pPodium() {
     $app.innerHTML = `<div class="center"><div class="badge"><img src="logo-eteadc.png" alt="ETE Antônio Dourado Cavalcanti"></div><div class="panel stack"><h2>Quiz ainda não configurado</h2><p>Falta colar os dados do projeto Firebase no arquivo <b>config.js</b>.</p></div></div>${foot}`;
     return;
   }
-  fb = await import("./fb.js?v=20261211a");
+  fb = await import("./fb.js?v=20261211b");
   window.addEventListener("hashchange", () => location.reload());
   return (location.hash === "#professor" ? host : player)();
 })().catch((e) => {

@@ -6,9 +6,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where,
-  onSnapshot, serverTimestamp, writeBatch, increment
+  onSnapshot, serverTimestamp, writeBatch, increment,
+  getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./config.js?v=20261211a";
+import { firebaseConfig } from "./config.js?v=20261211b";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -126,12 +127,16 @@ export async function listPlayers(pin) {
   const snap = await getDocs(collection(db, "games", pin, "players"));
   return snap.docs.map((d) => ({ uid: d.id, ...plain(d.data()) }));
 }
+export async function countPlayers(pin) {
+  const snap = await getCountFromServer(collection(db, "games", pin, "players"));
+  return snap.data().count;
+}
 export function watchPlayer(pin, uid, cb) {
   return onSnapshot(doc(db, "games", pin, "players", uid), (s) => cb(s.exists() ? plain(s.data(SNAP)) : null));
 }
 export async function removePlayer(pin, uid) { await deleteDoc(doc(db, "games", pin, "players", uid)); }
 export async function updatePlayers(pin, updates) {
-  // updates: [{ uid, data }] — até 40 por vez, em lote
+  // updates: [{ uid, data }] — em lotes de até 400
   for (let i = 0; i < updates.length; i += 400) {
     const batch = writeBatch(db);
     for (const u of updates.slice(i, i + 400)) batch.update(doc(db, "games", pin, "players", u.uid), prep(u.data));
